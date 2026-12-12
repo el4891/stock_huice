@@ -46,7 +46,6 @@ def shujudayin(df):
 
     if '存货周转率(次)' in df.columns:
         print(f'存货周转率(次) {df['存货周转率(次)'].iloc[-1]}')
-        print(f'存货周转评分{(df['净资产收益率(%)'].iloc[-1] * 20 / 100 + df['存货周转率(次)'].iloc[-1]) / 3}')
     # elif 'DILUTED_EPS' in df.columns:
     #     print(f'存货周转率(次) {df['DILUTED_EPS'].iloc[-1]}')
 

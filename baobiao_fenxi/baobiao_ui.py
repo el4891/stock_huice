@@ -82,7 +82,6 @@ RULE_ITEMS = (
     '净资产收益率(%)',
     '应收账款周转率(次)',
     '存货周转率(次)',
-    '存货周转评分',
     '速动比率',
     '流动比率',
     '现金比率(%)',
@@ -646,7 +645,7 @@ class MainWindow(QMainWindow):
         for name, chk, mode, value in self._rule_rows:
             if not chk.isChecked():
                 continue
-            # 数值允许负数与科学计数法；名称后可能直接跟数字（如存货周转评分）
+            # 数值允许负数与科学计数法；名称后可能直接跟数字
             pattern = re.compile(rf'^{re.escape(name)}\s*{VALUE_RE}')
             rules.append((pattern, 'gt' if mode.currentIndex() == 0 else 'lt', value.value()))
         return rules
