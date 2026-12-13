@@ -5,9 +5,9 @@
 """
 
 import configparser
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Optional, Tuple
 
 # 仓库根目录：所有项目路径都由它推导，保证从任意工作目录执行结果一致
 ROOT = Path(__file__).resolve().parent
@@ -22,19 +22,19 @@ class BuildSpec:
     project_dir: Path                                     # 项目目录，dist/build 也生成在这里
     name: str                                             # 默认 exe 名称
     entry: Path                                           # PyInstaller 入口脚本
-    cli_script: Optional[Path] = None                     # 需被子进程复用的脚本
-    runtime_deps: Tuple[str, ...] = ()                    # 运行期依赖，缺失直接报错
-    qt_bindings: Tuple[str, ...] = ()                     # 候选 Qt 绑定；为空表示不涉及 Qt
+    cli_script: Path | None = None                        # 需被子进程复用的脚本
+    runtime_deps: tuple[str, ...] = ()                    # 运行期依赖，缺失直接报错
+    qt_bindings: tuple[str, ...] = ()                     # 候选 Qt 绑定；为空表示不涉及 Qt
     pip_hint: str = ''                                    # 依赖缺失时的安装提示，留空按依赖自动生成
-    bundled: Tuple[Tuple[Path, str], ...] = ()            # --add-data：(源路径, exe 内目标目录)
-    collect_submodules: Tuple[str, ...] = ()              # 需要整体收集子模块的第三方包
-    collect_data: Tuple[str, ...] = ()                    # 需要收集数据文件的第三方包
-    hidden_imports: Tuple[str, ...] = ()                  # 动态执行或间接导入的模块
-    extra_paths: Tuple[Path, ...] = ()                    # 额外 --paths（公共模块落地后使用）
-    copy_to_dist: Tuple[str, ...] = ()                    # 复制到 exe 同目录的文件/目录
-    ensure_dirs: Tuple[str, ...] = ()                     # 只在发布目录创建的空目录
+    bundled: tuple[tuple[Path, str], ...] = ()            # --add-data：(源路径, exe 内目标目录)
+    collect_submodules: tuple[str, ...] = ()              # 需要整体收集子模块的第三方包
+    collect_data: tuple[str, ...] = ()                    # 需要收集数据文件的第三方包
+    hidden_imports: tuple[str, ...] = ()                  # 动态执行或间接导入的模块
+    extra_paths: tuple[Path, ...] = ()                    # 额外 --paths（公共模块落地后使用）
+    copy_to_dist: tuple[str, ...] = ()                    # 复制到 exe 同目录的文件/目录
+    ensure_dirs: tuple[str, ...] = ()                     # 只在发布目录创建的空目录
     launcher_code: str = ''                               # 临时入口源码，留空则以 entry 作为入口
-    post_copy: Optional[Callable[[Path], None]] = None    # 复制完成后的项目私有处理
+    post_copy: Callable[[Path], None] | None = None       # 复制完成后的项目私有处理
     report_hint: str = ''                                 # 打包完成后的发布提示
 
 
@@ -132,7 +132,7 @@ else:
 '''
 
 
-def _rewrite_baobiao_settings(target_dir):
+def _rewrite_baobiao_settings(target_dir: Path):
     """复制界面设置，并把配置/输出路径改到发布目录，避免 exe 写回源码目录。"""
     source = _BAOBIAO_DIR / 'setting.ini'
     if not source.exists():
