@@ -1,9 +1,18 @@
 import argparse
+import os
+import sys
 from pathlib import Path
 
-import akshare as ak
 import numpy as np
 import pandas as pd
+
+# 源码运行时把仓库根目录加入 sys.path，便于导入共享的 stockdata 包；打包后该包已随 exe 收集
+if not getattr(sys, 'frozen', False):
+    _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+
+from stockdata import fetch_indicator
 
 
 def shujudayin(df):
@@ -87,22 +96,20 @@ if __name__ == '__main__':
         with open(path, 'r', encoding='utf-8') as file:
             for line in file:
                 symbol_tmp = line.rstrip('\n')
-                df = None
                 csv_path = output_dir / f'{symbol_tmp}.csv'
                 if not csv_path.exists():
                     stock_code_len = len(symbol_tmp)
                     if stock_code_len == 6:
-                        df = ak.stock_financial_analysis_indicator(symbol=symbol_tmp, start_year="2022")
-                        df['日期'] = df['日期'].astype(str)
-                        df = df[df['日期'].str.contains('12-31', na=False)]
-                        df = df.tail(4)
+                        df = fetch_indicator(symbol_tmp, market='A')
                     elif stock_code_len < 6:
-                        df = ak.stock_financial_hk_analysis_indicator_em(symbol=symbol_tmp, indicator="年度")
-                        df = df.head(4)
+                        df = fetch_indicator(symbol_tmp, market='HK')
+                    else:
+                        raise ValueError('证券代码长度不正确：%s' % symbol_tmp)
 
                     numeric_cols = df.select_dtypes(include=[np.number]).columns
                     averages = df[numeric_cols].mean()
-                    df = pd.concat([df, averages.to_frame().T.rename(index={0: 'average'})], ignore_index=True)
+                    # mean() 在 pandas 类型存根中可能被推断为标量，实际返回 Series
+                    df = pd.concat([df, averages.to_frame().T.rename(index={0: 'average'})], ignore_index=True)  # pyright: ignore[reportAttributeAccessIssue]
                     df.to_csv(csv_path, index=False, encoding='utf-8-sig')
                 else:
                     df = pd.read_csv(csv_path)

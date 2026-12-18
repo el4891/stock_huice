@@ -1,6 +1,6 @@
 """下载完整财务报表（资产负债表 / 利润表 / 现金流量表）。
 
-数据来源：东方财富（通过 akshare）
+数据来源：东方财富（通过 akshare），统一走 stockdata 包的报表接口
 - A 股：stock_<表>_sheet_by_report_em / stock_<表>_sheet_by_yearly_em
 - 港股：stock_financial_hk_report_em（symbol 取 资产负债表/利润表/现金流量表）
 
@@ -10,36 +10,21 @@
     python xiazai_baobiao.py --freq yearly --force  # 只下载年度数据并覆盖已存在文件
 """
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
 
-import akshare as ak
 import pandas as pd
 
+# 源码运行时把仓库根目录加入 sys.path，便于导入共享的 stockdata 包；打包后该包已随 exe 收集
+if not getattr(sys, 'frozen', False):
+    _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+
 from field_names import rename_columns  # pyright: ignore[reportImplicitRelativeImport]
-
-SHEETS = ('资产负债表', '利润表', '现金流量表')
-
-# 报表名 -> (按报告期接口名, 按年度接口名)
-SHEET_FUNCS = {
-    '资产负债表': ('stock_balance_sheet_by_report_em', 'stock_balance_sheet_by_yearly_em'),
-    '利润表': ('stock_profit_sheet_by_report_em', 'stock_profit_sheet_by_yearly_em'),
-    '现金流量表': ('stock_cash_flow_sheet_by_report_em', 'stock_cash_flow_sheet_by_yearly_em'),
-}
-
-
-def em_symbol(code):
-    """6 位 A 股代码转带市场标识的代码；非 6 位返回 None（按港股处理）。"""
-    if len(code) != 6 or not code.isdigit():
-        return None
-    if code.startswith(('60', '68', '9')):
-        return f'SH{code}'
-    if code.startswith(('00', '30', '20')):
-        return f'SZ{code}'
-    if code.startswith(('4', '8')):
-        return f'BJ{code}'
-    raise ValueError(f'无法识别的 A 股代码: {code}')
+from stockdata.reports import SHEETS, fetch_statement
 
 
 def read_codes(path):
@@ -50,17 +35,6 @@ def read_codes(path):
             if code and not code.startswith('#'):
                 codes.append(code)
     return codes
-
-
-def fetch(code, sheet, freq):
-    """拉取单张报表，A 股按市场标识，港股走港股接口。"""
-    symbol = em_symbol(code)
-    if symbol is None:
-        indicator = '年度' if freq == 'yearly' else '报告期'
-        return ak.stock_financial_hk_report_em(stock=code, symbol=sheet, indicator=indicator)
-
-    func_name = SHEET_FUNCS[sheet][0 if freq == 'report' else 1]
-    return getattr(ak, func_name)(symbol=symbol)
 
 
 def main():
@@ -98,7 +72,7 @@ def main():
                     print(f'skip(已存在): {target.name}')
                     continue
                 try:
-                    df = fetch(code, sheet, freq)
+                    df = fetch_statement(code, sheet, freq)
                 except Exception as e:
                     print(f'fail: {code} {sheet} {freq} -> {e}')
                     failed.append(f'{code} {sheet} {freq}')

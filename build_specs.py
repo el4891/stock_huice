@@ -59,6 +59,7 @@ JUNXIAN_SPEC = BuildSpec(
     ),
     collect_submodules=('akshare', 'backtrader'),
     collect_data=('akshare',),
+    extra_paths=(ROOT,),
     copy_to_dist=('settings.ini', 'data_cache'),
     report_hint=_BACKTEST_REPORT_HINT,
 )
@@ -81,6 +82,7 @@ YW_SPEC = BuildSpec(
     ),
     collect_submodules=('akshare', 'backtrader'),
     collect_data=('akshare',),
+    extra_paths=(ROOT,),
     copy_to_dist=('settings.ini', 'data_cache'),
     report_hint=_BACKTEST_REPORT_HINT,
 )
@@ -167,6 +169,7 @@ BAOBIAO_SPEC = BuildSpec(
     hidden_imports=('baobiaofenxi',),
     collect_submodules=('akshare',),
     collect_data=('akshare',),
+    extra_paths=(ROOT,),
     copy_to_dist=('baobiaofenxi.py', 'config.ini'),
     ensure_dirs=('output',),
     launcher_code=_BAOBIAO_LAUNCHER,
@@ -206,10 +209,26 @@ CHOUJIANG_SPEC = BuildSpec(
     report_hint='请整目录拷贝（含 settings.json），否则首次运行会生成默认配置。',
 )
 
+# ---------------------------- 图片转 PDF ----------------------------
+_IMG_TO_PDF_DIR = ROOT / 'tools' / 'img_to_pdf'
+
+IMG_TO_PDF_SPEC = BuildSpec(
+    key='img_to_pdf',
+    title='图片按顺序合成 PDF（PySide6 界面）',
+    project_dir=_IMG_TO_PDF_DIR,
+    name='img_to_pdf',
+    entry=_IMG_TO_PDF_DIR / 'main.py',
+    runtime_deps=('PySide6', 'PIL'),
+    qt_bindings=('PySide6',),
+    pip_hint='pip install -r tools/img_to_pdf/requirements.txt',
+    report_hint='单文件 exe，离线运行；截图、照片等生成的 PDF 均不联网。',
+)
+
 # 注册顺序即 python build.py all 的执行顺序
 PROJECTS = {
     JUNXIAN_SPEC.key: JUNXIAN_SPEC,
     YW_SPEC.key: YW_SPEC,
     BAOBIAO_SPEC.key: BAOBIAO_SPEC,
     CHOUJIANG_SPEC.key: CHOUJIANG_SPEC,
+    IMG_TO_PDF_SPEC.key: IMG_TO_PDF_SPEC,
 }
