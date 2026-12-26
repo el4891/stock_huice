@@ -12,7 +12,22 @@ if not getattr(sys, 'frozen', False):
     if _ROOT not in sys.path:
         sys.path.insert(0, _ROOT)
 
-from stockdata import fetch_indicator
+from stockdata import fetch_indicator, fetch_name, name_from_df
+
+
+def resolve_name(df, code, market):
+    """确保 df 含「股票名称」列；返回 (名称, 是否需要回写 CSV)。"""
+    # 优先复用 df 内嵌名称（如已有「股票名称」列或港股 SECURITY_NAME_ABBR），避免重复联网
+    name = name_from_df(df)
+    if not name:
+        name = fetch_name(code, market=market)
+    # 追加在最后一列，避免影响 df.iloc[:, 4:11] 与界面的列定位
+    if name and name_from_df(df) == name and '股票名称' in df.columns:
+        return name, False
+    if not name and '股票名称' in df.columns:
+        return '', False
+    df['股票名称'] = name
+    return name, True
 
 
 def shujudayin(df):
@@ -73,7 +88,9 @@ def shujudayin(df):
     # elif 'DILUTED_EPS' in df.columns:
     #     print(f'现金比率(%) {df['DILUTED_EPS'].iloc[-1]}')
 
-    print(symbol_tmp)
+    # 与股票代码合并输出名称；取不到名称时只输出代码
+    name = name_from_df(df)
+    print(f'{symbol_tmp} {name}'.rstrip())
 
 
 if __name__ == '__main__':
@@ -97,22 +114,29 @@ if __name__ == '__main__':
             for line in file:
                 symbol_tmp = line.rstrip('\n')
                 csv_path = output_dir / f'{symbol_tmp}.csv'
-                if not csv_path.exists():
-                    stock_code_len = len(symbol_tmp)
-                    if stock_code_len == 6:
-                        df = fetch_indicator(symbol_tmp, market='A')
-                    elif stock_code_len < 6:
-                        df = fetch_indicator(symbol_tmp, market='HK')
-                    else:
-                        raise ValueError('证券代码长度不正确：%s' % symbol_tmp)
+                stock_code_len = len(symbol_tmp)
+                if stock_code_len == 6:
+                    market = 'A'
+                elif stock_code_len < 6:
+                    market = 'HK'
+                else:
+                    raise ValueError('证券代码长度不正确：%s' % symbol_tmp)
 
+                if not csv_path.exists():
+                    df = fetch_indicator(symbol_tmp, market=market)
                     numeric_cols = df.select_dtypes(include=[np.number]).columns
                     averages = df[numeric_cols].mean()
                     # mean() 在 pandas 类型存根中可能被推断为标量，实际返回 Series
                     df = pd.concat([df, averages.to_frame().T.rename(index={0: 'average'})], ignore_index=True)  # pyright: ignore[reportAttributeAccessIssue]
-                    df.to_csv(csv_path, index=False, encoding='utf-8-sig')
+                    need_write = True
                 else:
                     df = pd.read_csv(csv_path)
+                    need_write = False
+
+                # 补充股票名称；CSV 缺名称列时回写，保证缓存文件也带名称
+                _name, name_added = resolve_name(df, symbol_tmp, market)
+                if need_write or name_added:
+                    df.to_csv(csv_path, index=False, encoding='utf-8-sig')
                 shujudayin(df)
     except FileNotFoundError:
         print('not flond file')

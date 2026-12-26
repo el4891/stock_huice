@@ -94,3 +94,28 @@ def futures_minute(symbol, period):
 def futures_daily(symbol):
     """期货日线（新浪）。"""
     return _ak().futures_zh_daily_sina(symbol=symbol)
+
+
+def a_code_name():
+    """A 股代码与名称列表（交易所代码表，稳定且无需实时行情）。"""
+    return _ak().stock_info_a_code_name()
+
+
+def a_spot():
+    """A 股实时行情列表（东方财富，含代码、名称）。"""
+    return _ak().stock_zh_a_spot_em()
+
+
+def hk_spot():
+    """港股实时行情列表（新浪，含代码、中文名称）。"""
+    return _ak().stock_hk_spot()
+
+
+def hk_spot_em():
+    """港股实时行情列表（东方财富，含代码、名称）。"""
+    return _ak().stock_hk_spot_em()
+
+
+def a_individual_info(code):
+    """A 股个股信息（含股票简称等）。"""
+    return _ak().stock_individual_info_em(symbol=code)
