@@ -28,12 +28,15 @@ from stockdata.reports import SHEETS, fetch_statement
 
 
 def read_codes(path):
+    """读取股票代码清单，返回有效代码行列表；跳过空行与 # 注释（含行尾注释）。"""
     codes = []
-    with open(path, 'r', encoding='utf-8') as file:
-        for line in file:
-            code = line.strip()
-            if code and not code.startswith('#'):
-                codes.append(code)
+    # utf-8-sig 兼容带 BOM 的 UTF-8 文件
+    with open(path, 'r', encoding='utf-8-sig') as file:
+        for raw in file:
+            # 统一按 # 截断整行/行尾注释，再去除首尾空白（含 CRLF 的 \r）
+            line = raw.split('#', 1)[0].strip()
+            if line:
+                codes.append(line)
     return codes
 
 
@@ -65,6 +68,10 @@ def main():
     ok, failed = 0, []
 
     for code in codes:
+        # 非法代码只打印错误并跳过，不发起下载请求（与 baobiao_fenxi 规则一致：不超过 6 位数字）
+        if not (code.isdigit() and len(code) <= 6):
+            print(f'skip(非法代码): {code}（应为不超过 6 位的数字）')
+            continue
         for sheet in SHEETS:
             for freq in freqs:
                 target = outdir / f'{code}_{sheet}_{freq}.csv'

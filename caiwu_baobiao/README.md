@@ -33,6 +33,13 @@ python xiazai_baobiao.py --freq yearly --force  # 只下年度数据并覆盖已
 - A 股：`stock_balance_sheet_by_report_em`、`stock_profit_sheet_by_report_em`、`stock_cash_flow_sheet_by_report_em` 及对应的 `_by_yearly_em`
 - 港股：`stock_financial_hk_report_em`（`symbol` 取 `资产负债表`/`利润表`/`现金流量表`，`indicator` 取 `年度`/`报告期`）
 
+## 配置格式
+
+默认读取本目录 `config.ini`（`-f` 可指定其他文件），每行一个股票代码：
+
+- 支持空行与 `#` 注释（整行注释与行尾注释均可，如 `002600 # 京东方A`）；
+- 非数字或超过 6 位的非法行会打印提示并跳过，不发起下载请求。
+
 ## 代码识别规则
 
 - 6 位数字：A 股。`60`/`68`/`9` 开头 → `SH`，`00`/`30`/`20` 开头 → `SZ`，`4`/`8` 开头 → `BJ`
