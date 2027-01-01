@@ -497,7 +497,12 @@ class MainWindow(QMainWindow):
     def _save_settings(self):
         """把当前界面参数写入 setting.ini；写入失败只提示，不影响使用。"""
         parser = configparser.ConfigParser(interpolation=None)
-        codes = [line.strip() for line in self.codes_edit.toPlainText().splitlines() if line.strip()]
+        # 按 # 截断注释并去空白，避免注释中的逗号破坏 setting.ini 的逗号分隔格式
+        codes = []
+        for line in self.codes_edit.toPlainText().splitlines():
+            code = line.split('#', 1)[0].strip()
+            if code:
+                codes.append(code)
         parser['ui'] = {
             'source': 'manual' if self.rb_manual.isChecked() else 'file',
             'config': self.cfg_edit.text().strip(),
@@ -521,7 +526,8 @@ class MainWindow(QMainWindow):
         """从手动输入读取股票代码，返回 (codes, 错误信息)。"""
         codes = []
         for raw in self.codes_edit.toPlainText().splitlines():
-            code = raw.strip()
+            # 支持整行与行尾 # 注释：先截断注释再去空白
+            code = raw.split('#', 1)[0].strip()
             if not code:
                 continue
             if not (code.isdigit() and len(code) <= 6):
